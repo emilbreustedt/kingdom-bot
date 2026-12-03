@@ -2490,7 +2490,7 @@ namespace KingdomBot
             // outer wall ring: the border banner (needed to send knights) only exists if the outermost wall
             // is far enough from the campfire -> keep a wall >= 14 units out on both sides
             bool dawnFar = day >= 19 && LiveInnerPortals() <= 2 && Managers.kingdom.isDaytime && hour < 9f && KnightReady();   // far portals only fall to a dawn charge: the morning belongs to the charge check (d22: banner-range trees until h11)
-            if (!dawnFar && UnityEngine.Object.FindObjectsOfType<Worker>().Length >= 1)
+            if (!dawnFar && hour < Managers.kingdom.dayEnd - 4f && HordeSide() == 0 && UnityEngine.Object.FindObjectsOfType<Worker>().Length >= 1)   /* d24 h18: rode out to rebuild the wrecked left wall at dusk into the horde of the dead -158 portal: 12 coins + crown lost */
             {
                 for (int side = -1; side <= 1; side += 2)
                 {

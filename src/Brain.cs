@@ -1515,6 +1515,8 @@ namespace KingdomBot
                     }
                 }
             }
+            bool farmWallItem = what != null && (what.StartsWith("farm wall") || what.StartsWith("wall beyond the farm"));   // income first: the assault reserve kept 1-coin trees waiting for days
+            if (farmWallItem && item != null && GameState.Coins >= item.price + 4 && !tooEarly) coins = GameState.Coins;
             if (item != null && coins >= item.price + (day >= 10 ? 6 : 4) && !tooEarly)   // keep a small purse: coins are knocked out before the crown
             {
                 Status = "Defence: " + what + " (" + item.price + ")";
@@ -1647,7 +1649,7 @@ namespace KingdomBot
         public bool UseFarms = true;   /* retry 2026-11-07: only from day 10 with 18+ archers, no farm walls (those cleared beggar camps); forum: 1 farm + 4 farmers carries the late game */     // tested twice: farm runs had ~9 archers on day 20 (vs ~25) - clearing for the farm wall destroys beggar camps
         public bool FarmClearTrees = true;   // only a few trees (<= 4) for a spot right in front of the walls
         public int FarmerTarget = 6;   // guide (Safe in X): farm on day 5, 6 farmers on day 6 (30 coins)
-        public int FarmWallTreeCap = 6;
+        public int FarmWallTreeCap = 12;   // seed 73147089: 7+ trees between the farm (22) and the wall slot at 34 - cap 6 stopped one tree short
         int _farmWallTrees;   // 4 coins every other day = ~half of the late-game income; not worth it
         /// THE_TENTH_DAY (a portal destroyed by day 10, guide: castle max + 1 knight, charge on day 8 after the night):
         /// while it is missing the master run rushes castle 5 and one knight before day 11.
@@ -2636,7 +2638,7 @@ namespace KingdomBot
                     bool bossToday = BossWaveOn(day) && !(LiveInnerPortals() == 1 && day >= 22);
                     if (bossToday && _bossSkipLog != day) { _bossSkipLog = day; Plugin.Log("CHARGE skipped d" + day + ": boss wave tonight - escorts stay home"); }
                     // horde still alive after a portal kill (run d19: 17 enemies left, charge cost 15 archers and all knights)
-                    int aliveEn = 0; foreach (var en in UnityEngine.Object.FindObjectsOfType<Enemy>()) { float er = (en.transform.position.x - home) * ps, wr = (WallEdge(ps, home) - home) * ps; if (er > 0 && er < wr + 50f) aliveEn++; }   /* only near our wall: enemies idling at the living far portal blocked d21-24 */   /* only this side: 12-38 stragglers elsewhere blocked days 21-24 */ bool hordeOut = HordeSide() == ps || aliveEn > 8;
+                    int aliveEn = 0; foreach (var en in UnityEngine.Object.FindObjectsOfType<Enemy>()) { float er = (en.transform.position.x - home) * ps, wr = (WallEdge(ps, home) - home) * ps; if (er > 0 && er < wr + 50f) aliveEn++; }   /* only near our wall: enemies idling at the living far portal blocked d21-24 */   /* only this side: 12-38 stragglers elsewhere blocked days 21-24 */ bool hordeOut = HordeSide() == ps || aliveEn > Mathf.Max(8, 6 * readySide);   /* seed 73147089: 17-26 enemies sat in front of the right wall nearly every day -> 3-4 knights + escorts may push through */
                     if (hordeOut && _hordeSkipLog != day) { _hordeSkipLog = day; Plugin.Log("CHARGE skipped d" + day + ": horde out (" + aliveEn + " enemies on side " + ps + ")"); }
                     bool knightOk = _blitz && readyHere >= 1 && weakHere == 0 &&   /* a banner sends every ready knight of the side: one weak knight dies (d19: 1+3 coins, both lost) */ homeSafe && !bossToday && !hordeOut;   /* 91 charges / 36 portals: frequency matters more - the 3-knight rule blocked charges (58 knight-days "knight not ready") */   /* 2-knight charges rarely destroyed a portal (7 runs: 0-2 portals by day 24) - concentrate */
                     if (!bannerOk || !knightOk) { if (_chargeSkipLog != day * 10 + (ps + 1)) { _chargeSkipLog = day * 10 + (ps + 1); Plugin.Log("CHARGE skip d" + day + " h" + hour.ToString("0.0") + " side " + ps + " portal " + pd.ToString("0") + ": bannerOk=" + bannerOk + " knightOk=" + knightOk); } continue; }

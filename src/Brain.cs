@@ -983,7 +983,7 @@ namespace KingdomBot
                     Plugin.Log(sb.ToString());
                 }
                 try { var pl = GameState.Player; var sd = pl != null ? Acc.Get<Steed>(pl, "_steed") : null; if (sd != null) Plugin.Log("STEED eatDelay=" + Acc.Get<float>(sd, "eatDelay") + " eatDuration=" + Acc.Get<float>(sd, "eatDuration") + " wellFed=" + Acc.Get<float>(sd, "wellFedDuration") + " runRate=" + Acc.Get<float>(sd, "runStaminaRate") + " standRate=" + Acc.Get<float>(sd, "standStaminaRate") + " fedTimer=" + Acc.Get<float>(pl, "_wellFedTimer") + " ground=" + Acc.GetInt(pl, "_groundType")); } catch (System.Exception e) { Plugin.Log("STEED log: " + e.Message); }
-                { var st = new System.Text.StringBuilder("STATUES:"); foreach (var su in UnityEngine.Object.FindObjectsOfType<Statue>()) st.Append(" " + su.name.Replace("(Clone)", "") + " x" + su.transform.position.x.ToString("0") + " $" + su.price); Plugin.Log(st.ToString()); }
+                { var st = new System.Text.StringBuilder("STATUES:"); foreach (var su in AllInScene<Statue>()) st.Append(" " + su.name.Replace("(Clone)", "") + " x" + su.transform.position.x.ToString("0") + " $" + su.price); Plugin.Log(st.ToString()); }
                 try { float hm0 = Managers.kingdom.campfirePosition; var fs = new System.Text.StringBuilder("FARM day " + d + ": farmers " + UnityEngine.Object.FindObjectsOfType<Farmer>().Length + " walls " + WallEdge(-1, hm0).ToString("0") + "/" + WallEdge(1, hm0).ToString("0") + " exposed " + FarmsExposed(hm0) + " outerL L" + (OuterWall(-1, hm0) != null ? OuterWall(-1, hm0).level.ToString() : "-") + " outerR L" + (OuterWall(1, hm0) != null ? OuterWall(1, hm0).level.ToString() : "-") + " |"); foreach (var fh in UnityEngine.Object.FindObjectsOfType<Farmhouse>()) if (Mathf.Abs(fh.transform.position.x - hm0) < 80f) fs.Append(" x" + fh.transform.position.x.ToString("0") + " L" + fh.level); Plugin.Log(fs.ToString());
                     var fl = new System.Text.StringBuilder("FARMLAND day " + d + ":"); int linked = 0;
                     foreach (var f in UnityEngine.Object.FindObjectsOfType<Farmland>()) { if (Mathf.Abs(f.transform.position.x - hm0) > 80f) continue; bool lk = false; object fp = "?"; try { lk = (bool)Acc.Call(f, "get_linked"); fp = Acc.Call(f, "get_currentFarmPoints"); } catch { } if (lk) linked++; fl.Append(" x" + f.transform.position.x.ToString("0") + (lk ? "L" : "") + "/" + fp); }
@@ -1352,7 +1352,7 @@ namespace KingdomBot
             // stone tech (needed for wall levels 3+) - morning trip to the mason shrine
             if (Managers.techUpgrades != null && !Managers.techUpgrades.stoneBuilding && day >= 4 && hour < k.dayEnd - 9f)
             {
-                var shrine = Find(payables, x => x is PayableUpgrade && x.name.StartsWith("Mason") && SafeCanPay(x));
+                var shrine = MasonShrine(home);
                 if (shrine != null && coins >= shrine.price + 3 && Mathf.Abs(shrine.transform.position.x - home) < 220f)
                 { Status = "Defence: mason shrine (stone)"; Cool(shrine.GetInstanceID(), 30f); Push("goto " + F(PayX(shrine)) + " 0.3 120"); Push("payid " + shrine.GetInstanceID() + " " + F(PayX(shrine))); Push("goto " + F(home) + " 1 40"); return true; }
             }
@@ -1460,7 +1460,7 @@ namespace KingdomBot
             // 1. stone tech first (wall levels 3+ need it)
             if (item == null && Managers.techUpgrades != null && !Managers.techUpgrades.stoneBuilding)
             {
-                var shrine = Find(payables, x => x is PayableUpgrade && x.name.StartsWith("Mason") && SafeCanPay(x));
+                var shrine = MasonShrine(home);
                 if (shrine != null && Mathf.Abs(shrine.transform.position.x - home) < 220f && hour < k.dayEnd - 9f) { item = shrine; what = "mason shrine (stone)"; }
             }
             // 2. outer wall of the weaker side below today's target
@@ -1808,6 +1808,24 @@ namespace KingdomBot
         /// <summary>No live enemy outside the walls within 60 units of either wall (a charge would run into it).</summary>
         /// <summary>All portals of the scene, inactive ones included: FindObjectsOfType skips inactive far objects
         /// (seed 73147089: the inner portals at 94/126 were invisible -> knights only aimed at 154/170 and never charged).</summary>
+        /// <summary>Scene objects incl. inactive ones (far objects are inactive and invisible to FindObjectsOfType).</summary>
+        public static T[] AllInScene<T>() where T : Component
+        {
+            var l = new System.Collections.Generic.List<T>();
+            foreach (var o in Resources.FindObjectsOfTypeAll<T>()) if (o != null && o.hideFlags == HideFlags.None && o.gameObject.scene.IsValid()) l.Add(o);
+            return l.ToArray();
+        }
+        /// <summary>Nearest payable mason shrine, inactive included (seed 73147089: shrine at 94 never found -> no castle 5 by day 14).</summary>
+        Payable MasonShrine(float home)
+        {
+            Payable best = null; float bd = 1e6f;
+            foreach (var x in AllInScene<PayableUpgrade>())
+            {
+                if (!x.name.StartsWith("Mason") || !(!x.isActiveAndEnabled || SafeCanPay(x))) continue;
+                float d = Mathf.Abs(x.transform.position.x - home); if (d < bd) { bd = d; best = x; }
+            }
+            return best;
+        }
         public static Portal[] AllPortals()
         {
             var l = new System.Collections.Generic.List<Portal>();
@@ -2429,13 +2447,13 @@ namespace KingdomBot
             {
                 int innerAlive = 0; foreach (var po in AllPortals()) { var dm = po.GetComponent<Damageable>(); if (!po.outerSpawner && (dm == null || dm.hitPoints > 0)) innerAlive++; }
                 bool lateGame = innerAlive <= 1 || (am != null && am.flags != null && am.flags[7]);   // worker statue (walls) for the last portal + final wave
-                foreach (var su in UnityEngine.Object.FindObjectsOfType<Statue>())
+                foreach (var su in AllInScene<Statue>())
                 {
                     bool archerStatue = su.name.Contains("Archer");
                     if (!archerStatue && !lateGame) continue;
                     bool knightReady = false; foreach (var kn in UnityEngine.Object.FindObjectsOfType<Knight>()) { try { if ((bool)Acc.Call(kn, "CanCharge")) knightReady = true; } catch { } }
                     if (false && knightReady) continue;   // guides: charge the archer statue BEFORE every portal attack (old rule skipped it whenever knights were ready: 0 charges in 6 runs)
-                    if (!SafeCanPay(su) || OnCooldown(su.GetInstanceID()) || Mathf.Abs(su.transform.position.x - home) > 200f) continue;
+                    if (!(SafeCanPay(su) || !su.isActiveAndEnabled) || OnCooldown(su.GetInstanceID()) || Mathf.Abs(su.transform.position.x - home) > 200f) continue;
                     if (GameState.Coins < su.price + 3) continue;   // guide: "day 16 charge the archer's statue, then start the crusade" - with the full reserve it was never charged (0 in 6 runs)
                     { float sx = su.transform.position.x; int sside = sx < home ? -1 : 1; if ((sx - WallEdge(sside, home)) * sside > 110f || BigEnemyNear(sx, 40f)) continue; }   // the trip to a statue 89 out cost 20 coins
                     Cool(su.GetInstanceID(), 60f);
@@ -2447,8 +2465,8 @@ namespace KingdomBot
             // stone tech from the mason shrine (morning trip)
             if (Managers.techUpgrades != null && !Managers.techUpgrades.stoneBuilding && archers >= 8 && morning && !_armyFirst)
             {
-                var shrine = Find(payables, x => x is PayableUpgrade && x.name.StartsWith("Mason") && SafeCanPay(x));
-                if (shrine != null && hour >= 7f && budget >= shrine.price + 3 && Mathf.Abs(shrine.transform.position.x - home) < 220f)
+                var shrine = MasonShrine(home);
+                if (shrine != null && hour >= 5f && hour < k.dayEnd - 10f && budget >= shrine.price + 3 && Mathf.Abs(shrine.transform.position.x - home) < 220f)
                 { Status = "Assault prep: mason shrine (stone)"; Cool(shrine.GetInstanceID(), 30f); Push("goto " + F(PayX(shrine)) + " 0.3 120"); Push("payid " + shrine.GetInstanceID() + " " + F(PayX(shrine))); Push("goto " + F(home) + " 1 40"); return true; }
             }
             if (!assault && day >= 10 && archers >= 8)

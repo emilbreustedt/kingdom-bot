@@ -597,7 +597,7 @@ namespace KingdomBot
 
         // ---------------- main: reroll maps with portals close to the camp (forum: "restart bad maps") ----------------
         int _mainRerolls; bool _mainMapChecked;
-        public float MinPortalDistance = 100f;
+        public float MinPortalDistance = 90f;   // seed 73147089 (archer statue 80, portals 94/126, farthest 170) - the only kind of map with a near archer statue in 340 rolls
         public float MaxArcherStatueDistance = 100f;
         bool MainMapCheck()
         {

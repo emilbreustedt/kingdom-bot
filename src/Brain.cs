@@ -486,7 +486,7 @@ namespace KingdomBot
 
             // ---------- 9a. recruit beggars (only while the army is below the cap) ----------
             int army = archers + workers + farmers;
-            if (Time.time >= _noRecruitUntil && budget >= 2 && peasants < 2 && hour < k.dayEnd - 4f && (army < archerCap + WorkerTarget(day, archers, acrePhase) + 3 || (Mode == "master" && MusterPhase())))   /* muster: shields on display need peasants - cap 24 + 5 workers + farmers blocked every recruit d10-21, 0 knights */
+            if (Time.time >= _noRecruitUntil && budget >= 2 && peasants < 2 && hour < k.dayEnd - 4f && (army < archerCap + WorkerTarget(day, archers, acrePhase) + 3 || (Mode == "master" && CastleLevelNow() >= 5 && UnityEngine.Object.FindObjectsOfType<Knight>().Length < KnightGoal)))   /* muster: shields on display need peasants - cap 24 + 5 workers + farmers blocked every recruit d10-21, 0 knights */
             {
                 // reach: 35 beyond the walls, but at least 60 around the fire while there is time left today
                 float reach = hour < k.dayEnd - 10f ? 150f : (hour < k.dayEnd - 7f ? 100f : 35f);   /* far camps only in the morning */

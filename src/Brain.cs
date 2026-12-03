@@ -656,12 +656,14 @@ namespace KingdomBot
         /// Move them to the side where portals remain (the knight walks over to that wall).</summary>
         void RebalanceKnights(float home)
         {
-            int aliveL = 0, aliveR = 0;
+            int aliveL = 0, aliveR = 0; float nearL = 1e6f, nearR = 1e6f;
             foreach (var po in AllPortals())
             {
                 var dm = po.GetComponent<Damageable>();
                 if (po.outerSpawner || (dm != null && dm.hitPoints <= 0)) continue;
                 if (po.transform.position.x < home) aliveL++; else aliveR++;
+                float dd = Mathf.Abs(po.transform.position.x - home);
+                if (po.transform.position.x < home) nearL = Mathf.Min(nearL, dd); else nearR = Mathf.Min(nearR, dd);
             }
             // stale targets: a knight whose target spawner is already destroyed (or on the other side after a switch) stands
             // forever with _shouldCharge=True (day 26-36: target Portal@134 dead, last portal never charged)
@@ -692,8 +694,11 @@ namespace KingdomBot
                 }
                 catch (System.Exception ex) { Plugin.Log("KNIGHT target reset failed: " + ex.Message); }
             }
-            if ((aliveL == 0) == (aliveR == 0)) return;
-            string target = aliveL == 0 ? "Right" : "Left";
+            // one side only has a far portal (>140, no day charge from home) and the other a near one: all knights to the near
+            // side (seed 73147089: after -98 fell, 2 of 3 knights stayed left at the 154 portal -> right charge "too late" for 6 days)
+            bool farSplit = aliveL > 0 && aliveR > 0 && ((nearL > 140f) != (nearR > 140f));
+            if ((aliveL == 0) == (aliveR == 0) && !farSplit) return;
+            string target = farSplit ? (nearL > 140f ? "Right" : "Left") : (aliveL == 0 ? "Right" : "Left");
             foreach (var kn in UnityEngine.Object.FindObjectsOfType<Knight>())
             {
                 try
@@ -710,7 +715,7 @@ namespace KingdomBot
                     if (cur.ToString() == target) continue;
                     var ft = f != null ? f.FieldType : pr.PropertyType;
                     if (f != null) f.SetValue(kn, System.Enum.Parse(ft, target)); else pr.SetValue(kn, System.Enum.Parse(ft, target), null);
-                    Plugin.Log("KNIGHT moved " + cur + " -> " + target + " (no living portal on its side) x" + kn.transform.position.x.ToString("0"));
+                    Plugin.Log("KNIGHT moved " + cur + " -> " + target + (farSplit ? " (only a far portal on its side) x" : " (no living portal on its side) x") + kn.transform.position.x.ToString("0"));
                 }
                 catch (System.Exception ex) { Plugin.Log("KNIGHT move failed: " + ex.Message); }
             }
@@ -2622,7 +2627,7 @@ namespace KingdomBot
                     int readySide = 0; foreach (var kn in knights) { try { if ((kn.transform.position.x - home) * ps > 0 && (bool)Acc.Call(kn, "CanCharge")) readySide++; } catch { } }
                     // only this side's knights march (run d18: 4 ready, 2 charged -> estimate 3 h, real fight 6.5 h, portal fell at dusk, escorts died)
                     float fight = Mathf.Clamp(12f / Mathf.Max(1, readySide), 3f, 8f) + 1f;   /* calibrated: charge h5.3 -> portal 110 dead h18.5 = 6.2 h march + 7 h fight; 14/n+1.5 blocked every dawn charge to 126 for 8 days */   // +assembly; run d17/18: 2 knights left h5.5-6.2, portals fell at ~h20-24 -> horde spawned on the escorts at night   // measured: 2 knights took ~6 h for a 100-hp portal (78 -> 24 -> 0 from h16 to h20)
-                    if (hour + march + fight > k.dayEnd + (day >= 22 && LiveInnerPortals() <= 2 ? 3f : 0.5f)) {   /* late game, only the far portals left (154/170 from home, no forward slot): fight on into the evening or never */   /* +0.5: checks at h6.2-6.9 missed 126/154 by 0.1-0.2 h on 3 days */   /* no dawn exception: 90 of 138 archer hits were escorts 80-160 out at dusk (arrival ~h15) */   /* at dawn always: a portal 162 out fell to a dawn charge, the estimate is pessimistic */ if (_chargeLateLog != day * 10 + (ps + 1)) { _chargeLateLog = day * 10 + (ps + 1); Plugin.Log("CHARGE too late d" + day + " h" + hour.ToString("0.0") + ": portal " + pd.ToString("0") + " out needs " + march.ToString("0.0") + " h march - wait for dawn"); } continue; }
+                    if (hour + march + fight > k.dayEnd + (day >= 22 && LiveInnerPortals() <= 2 ? 3f : 0.5f)) {   /* late game, only the far portals left (154/170 from home, no forward slot): fight on into the evening or never */   /* +0.5: checks at h6.2-6.9 missed 126/154 by 0.1-0.2 h on 3 days */   /* no dawn exception: 90 of 138 archer hits were escorts 80-160 out at dusk (arrival ~h15) */   /* at dawn always: a portal 162 out fell to a dawn charge, the estimate is pessimistic */ if (_chargeLateLog != day * 1000 + (int)pd) { _chargeLateLog = day * 1000 + (int)pd; Plugin.Log("CHARGE too late d" + day + " h" + hour.ToString("0.0") + ": portal " + pd.ToString("0") + " out needs " + march.ToString("0.0") + " h march - wait for dawn"); } continue; }
                     // that side needs a payable banner and a ready knight standing there (day 9/10: the nearest portal was
                     // right, the only knight and the only payable banner left -> no charge, Tenth Day missed)
                     bool bannerOk = false; foreach (var bo in UnityEngine.Object.FindObjectsOfType<PayableBorder>()) { bool cp = false; try { cp = bo.CanPay(); } catch { } if ((bo.transform.position.x - home) * ps > 0 && cp) bannerOk = true; }   // no isActiveAndEnabled: banners ~20 away were "not payable" at dawn

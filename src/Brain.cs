@@ -2654,7 +2654,7 @@ namespace KingdomBot
                 }
                 if (pside == 0) return false;
                 var border = Find(UnityEngine.Object.FindObjectsOfType<PayableBorder>(), x => { bool cp = false; try { cp = x.CanPay(); } catch { } return cp && (x.transform.position.x - home) * pside > 0; }, px);
-                if (border != null && budget >= border.price)
+                if (border != null && (budget >= border.price || (day >= 20 && GameState.Coins >= border.price + 1)))
                 {
                     // charge tracking: a knight first walks to every coin near his wall (hours of delay -> night fight).
                     // Pick those coins up ourselves first.
@@ -2668,7 +2668,7 @@ namespace KingdomBot
                         Push("goto " + F(cx) + " 0.3 10"); picked++;
                     }
                 }
-                if (border != null && budget >= border.price) {   /* budget already keeps the 4-coin crown guard */ Status = "Assault: knights CHARGE (" + border.name.Replace("(Clone)", "") + ")"; Cool(border.GetInstanceID(), 60f); _chargeTrackUntil = Time.time + 24f * 10f; _chargePaidAt = Time.time; _chargeTrackNext = 0f; PayAt(border); return true; }
+                if (border != null && (budget >= border.price || (day >= 20 && GameState.Coins >= border.price + 1))) {   /* budget already keeps the 4-coin crown guard */ Status = "Assault: knights CHARGE (" + border.name.Replace("(Clone)", "") + ")"; Cool(border.GetInstanceID(), 60f); _chargeTrackUntil = Time.time + 24f * 10f; _chargePaidAt = Time.time; _chargeTrackNext = 0f; PayAt(border); return true; }
             }
             // shields -> knights
             var shield = ShieldShop(payables, home, 999);

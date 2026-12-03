@@ -598,6 +598,7 @@ namespace KingdomBot
         // ---------------- main: reroll maps with portals close to the camp (forum: "restart bad maps") ----------------
         int _mainRerolls; bool _mainMapChecked;
         public float MinPortalDistance = 100f;
+        public float MaxArcherStatueDistance = 100f;
         bool MainMapCheck()
         {
             _farmWallTrees = 0;   // new run
@@ -623,10 +624,19 @@ namespace KingdomBot
                 float portalD = d < 0 ? left : right;
                 if (Mathf.Abs(d) < shrineD) { shrineD = Mathf.Abs(d); shrineOk = Mathf.Abs(d) <= 130f && Mathf.Abs(d) < portalD - 25f; }
             }
-            bool good = left >= MinPortalDistance && right >= MinPortalDistance && camps >= 3 && shrineOk && farthest <= MaxPortalDistance;   /* portals 170/214 out: knights need 12-15 h march - no charge fits into one day */
+            // guides: charge the archer statue before every portal attack -> it must be near (seed 1505016530 had it at 172, behind the portal)
+            float archerD = 1e6f;
+            foreach (var su in Resources.FindObjectsOfTypeAll<Statue>())
+            {
+                if (!su.gameObject.scene.IsValid() || !su.name.Contains("Archer")) continue;
+                archerD = Mathf.Min(archerD, Mathf.Abs(su.transform.position.x - home));
+            }
+            bool archerOk = archerD <= MaxArcherStatueDistance;
+            Plugin.Log("main map check: archer statue " + archerD.ToString("0") + " (max " + MaxArcherStatueDistance + ")");
+            bool good = left >= MinPortalDistance && right >= MinPortalDistance && camps >= 3 && shrineOk && archerOk && farthest <= MaxPortalDistance;   /* portals 170/214 out: knights need 12-15 h march - no charge fits into one day */
             Plugin.Log("main map check: farthest inner portal " + farthest.ToString("0") + " (max " + MaxPortalDistance + ")");
             Plugin.Log(string.Format("main map check: nearest portals L {0:0} / R {1:0}, camps within 90: {2}, mason shrine {3:0} ({4}) -> {5} (reroll {6})", left, right, camps, shrineD, shrineOk ? "ok" : "unreachable", good ? "keep" : "reroll", _mainRerolls));
-            if (good) { try { System.IO.File.AppendAllText(System.IO.Path.Combine(Plugin.Dir, "good_seeds.txt"), Patch_LevelSeed.LastSeed + "  farthest " + farthest.ToString("0") + " L " + left.ToString("0") + " R " + right.ToString("0") + " camps " + camps + " shrine " + shrineD.ToString("0") + "  " + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm") + System.Environment.NewLine); } catch { } }
+            if (good) { try { System.IO.File.AppendAllText(System.IO.Path.Combine(Plugin.Dir, "good_seeds.txt"), Patch_LevelSeed.LastSeed + "  farthest " + farthest.ToString("0") + " L " + left.ToString("0") + " R " + right.ToString("0") + " camps " + camps + " shrine " + shrineD.ToString("0") + " archer " + archerD.ToString("0") + "  " + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm") + System.Environment.NewLine); } catch { } }
             if (good || _mainRerolls >= 400) { _mainRerolls = 0; return false; }
             _mainRerolls++; _lastDaySeen = -1; _pl.Queue.Clear();
             Acc.Call(Managers.game, "Restart");

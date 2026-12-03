@@ -2698,7 +2698,7 @@ namespace KingdomBot
         public static int PreCastleArcherCap(int normalCap)
         {
             if (Plugin.Instance == null || Plugin.Instance.Brain == null || Plugin.Instance.Brain.Mode != "master") return normalCap;
-            return (CastleLevelNow() < 5 || MusterPhase()) ? Mathf.Min(normalCap, 34) : normalCap;   /* guides: keep recruiting archers the whole run (26 stalled at 17-23) */   // muster: 26 archers = 4 knights x 4 escorts + 10 home; the rest of the coins go into shields (army grew to 33, budget for shields stayed 5-7)
+            return CastleLevelNow() < 5 ? Mathf.Min(normalCap, 30) : MusterPhase() ? Mathf.Min(normalCap, 24) : normalCap;   /* muster: 28 archers but 1 knight on day 18 - the bows ate the shield money */   /* guides: keep recruiting archers the whole run (26 stalled at 17-23) */   // muster: 26 archers = 4 knights x 4 escorts + 10 home; the rest of the coins go into shields (army grew to 33, budget for shields stayed 5-7)
         }
 
         static int CastleIndex(string name)

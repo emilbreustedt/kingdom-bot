@@ -2452,7 +2452,7 @@ namespace KingdomBot
                     bool archerStatue = su.name.Contains("Archer");
                     if (!archerStatue && !lateGame) continue;
                     bool knightReady = false; foreach (var kn in UnityEngine.Object.FindObjectsOfType<Knight>()) { try { if ((bool)Acc.Call(kn, "CanCharge")) knightReady = true; } catch { } }
-                    if (false && knightReady) continue;   // guides: charge the archer statue BEFORE every portal attack (old rule skipped it whenever knights were ready: 0 charges in 6 runs)
+                    if (archerStatue && Time.time - _chargePaidAt > 150f) continue;   /* only right after the charge banner (knights march meanwhile): charging it every morning ate all coins and the morning, no charge in days 15-17 */   // guides: charge the archer statue BEFORE every portal attack (old rule skipped it whenever knights were ready: 0 charges in 6 runs)
                     if (!(SafeCanPay(su) || !su.isActiveAndEnabled) || OnCooldown(su.GetInstanceID()) || Mathf.Abs(su.transform.position.x - home) > 200f) continue;
                     if (GameState.Coins < su.price + 3) continue;   // guide: "day 16 charge the archer's statue, then start the crusade" - with the full reserve it was never charged (0 in 6 runs)
                     { float sx = su.transform.position.x; int sside = sx < home ? -1 : 1; if ((sx - WallEdge(sside, home)) * sside > 110f || BigEnemyNear(sx, 40f)) continue; }   // the trip to a statue 89 out cost 20 coins

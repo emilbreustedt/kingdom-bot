@@ -1456,6 +1456,7 @@ namespace KingdomBot
             if (UseFarms && day >= 5 && UnityEngine.Object.FindObjectsOfType<Archer>().Length >= 10 && !FarmsExposed(home)) { var farm = FarmTarget(payables, home);   /* exposed farm: the wall beyond it first (farmers died, 1 left on day 22) */ if (farm != null) { item = farm; what = farm.name.StartsWith("Tree") ? "farmland (cut tree)" : "farm"; } }
             // 0b. a farm outside the walls loses its farmers every night: next wall goes up beyond the farm
             if (UseFarms && item == null) { var fw = FarmWall(payables, home); if (fw != null && fw.name.StartsWith("Tree") && coins >= fw.price + 4) _farmWallTrees++;
+            _farmWallTree = fw != null && fw.name.StartsWith("Tree") ? fw : null;
             if (fw != null) { item = fw; what = (fw.name.StartsWith("Tree") ? "farm wall (cut tree" : "wall beyond the farm (") + " @" + F(fw.transform.position.x) + " edges " + F(WallEdge(-1, home)) + "/" + F(WallEdge(1, home)) + ")"; } }
             // 1. stone tech first (wall levels 3+ need it)
             if (item == null && Managers.techUpgrades != null && !Managers.techUpgrades.stoneBuilding)
@@ -1649,6 +1650,7 @@ namespace KingdomBot
         public bool UseFarms = true;   /* retry 2026-11-07: only from day 10 with 18+ archers, no farm walls (those cleared beggar camps); forum: 1 farm + 4 farmers carries the late game */     // tested twice: farm runs had ~9 archers on day 20 (vs ~25) - clearing for the farm wall destroys beggar camps
         public bool FarmClearTrees = true;   // only a few trees (<= 4) for a spot right in front of the walls
         public int FarmerTarget = 6;   // guide (Safe in X): farm on day 5, 6 farmers on day 6 (30 coins)
+        Payable _farmWallTree;
         public int FarmWallTreeCap = 12;   // seed 73147089: 7+ trees between the farm (22) and the wall slot at 34 - cap 6 stopped one tree short
         int _farmWallTrees;   // 4 coins every other day = ~half of the late-game income; not worth it
         /// THE_TENTH_DAY (a portal destroyed by day 10, guide: castle max + 1 knight, charge on day 8 after the night):
@@ -2773,7 +2775,7 @@ namespace KingdomBot
         void PayAt(Payable py)
         {
             // forum (user): never clear the trees of a beggar camp - a camp never comes back (farm/forward-wall/gap clearing did that)
-            if (py != null && py.name.StartsWith("Tree") && !(py == _farmTree && GameState.Day >= 5)) { foreach (var bc in UnityEngine.Object.FindObjectsOfType<BeggarCamp>()) if (Mathf.Abs(bc.transform.position.x - py.transform.position.x) < 15f) { Cool(py.GetInstanceID(), 600f); Push("wait 0.3"); return; } }
+            if (py != null && py.name.StartsWith("Tree") && !(py == _farmTree && GameState.Day >= 5) && !(py == _farmWallTree && UnityEngine.Object.FindObjectsOfType<BeggarCamp>().Length >= 2)) {   /* farm wall: seed 73147089 has a camp next to the wall slot at 34 - the farm (income) beats one of 3 camps (guide: keep one camp) */ foreach (var bc in UnityEngine.Object.FindObjectsOfType<BeggarCamp>()) if (Mathf.Abs(bc.transform.position.x - py.transform.position.x) < 15f) { Cool(py.GetInstanceID(), 600f); Push("wait 0.3"); return; } }
             // crown guard decided here, before riding to the shop (hundreds of "skipped - crown guard" scythe trips in one run)
             if (Mode == "master" && !(py is PayableBorder) && !Affordable(py.price)) { Cool(py.GetInstanceID(), 20f); Push("wait 0.5"); return; }
             Cool(py.GetInstanceID(), 6f);

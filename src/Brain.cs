@@ -2217,6 +2217,7 @@ namespace KingdomBot
             if (hour - _tourLegStart > 4f) { _tourLeg++; _tourLegStart = hour; Plugin.Log("Tour leg skipped (blocked) d" + day); }
             if (HordeSide() != 0) return false;   // horde after a portal kill: no tour
             if (_tourLeg >= 3 || day < 3 || !k.isDaytime || hour < 7f || hour > k.dayEnd - 4f) return false;
+            if (Managers.techUpgrades != null && !Managers.techUpgrades.stoneBuilding && day >= 4 && hour < k.dayEnd - 9f) { var ms = MasonShrine(k.campfirePosition); if (ms != null && GameState.Coins >= ms.price + 4) return false; }   /* run d4: 24 coins, shrine 11 - the tour won every morning, shrine trip never started */
             if (BigEnemyNear(px, 40f)) return false;
             if (_tourLeg < 2)
             {

@@ -1855,7 +1855,7 @@ namespace KingdomBot
                 n++;
             }
             // several knights with escorts break through small trolls; a dead portal next to the wall keeps spawning (day 22-25: clearL never true)
-            int cap = UnityEngine.Object.FindObjectsOfType<Knight>().Length >= 2 ? 10 : 4;
+            int kn0 = UnityEngine.Object.FindObjectsOfType<Knight>().Length; int cap = kn0 >= 2 ? Mathf.Max(10, 6 * kn0) : 4;   /* run d22-23: 3 knights at the right wall, clearR=False -> far portal never charged */
             if (Managers.kingdom.isDaytime && GameState.Hour < 7.5f) cap *= 2;   // dawn: the night's enemies are retreating to their portals (clearL/R false at h5, true at h9 = too late to march)
             return n <= cap;
         }   // escorts (4 per knight) + enough defenders at home   // after day 40 no "Safe in X" is reachable

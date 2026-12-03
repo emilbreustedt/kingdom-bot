@@ -1681,7 +1681,7 @@ namespace KingdomBot
                 }
             }
         }
-        public int AssaultArmyCap = 30;   // blitz: 4 knights x 4 escorts + 10 at home
+        public int AssaultArmyCap = 40;   // blitz: 4 knights x 4 escorts + 10 at home
         public int MasterRunEndDay = 40;   // after day 40 no "Safe in X" is reachable (runs with all portals destroyed continue)
         public int MinChargeArchers = 12;   // 16 blocked charges for days in weaker runs; escort = 4 per knight
         public float GrassStrip = 30f;   // tree-free strip in front of the outer walls (rabbits / hunting income)
@@ -2390,9 +2390,9 @@ namespace KingdomBot
                 {
                     int kc = 99; try { kc = Acc.Wallet(kn).coins; } catch { }
                     float kx = kn.transform.position.x;
-                    if (kc >= 3 || Mathf.Abs(kx - home) > 55f || OnCooldown(kn.GetInstanceID())) continue;
+                    if (kc >= 4 || Mathf.Abs(kx - home) > 55f || OnCooldown(kn.GetInstanceID())) continue;
                     Cool(kn.GetInstanceID(), 6f);
-                    Status = "Assault: arm knight early (" + kc + "/3 coins)";
+                    Status = "Assault: arm knight early (" + kc + "/4 coins)";
                     Push("walkto " + F(kx) + " 0.6 20"); Push("tap 2"); Push("wait 1.5"); return true;
                 }
             }
@@ -2416,10 +2416,10 @@ namespace KingdomBot
                     bool archerStatue = su.name.Contains("Archer");
                     if (!archerStatue && !lateGame) continue;
                     bool knightReady = false; foreach (var kn in UnityEngine.Object.FindObjectsOfType<Knight>()) { try { if ((bool)Acc.Call(kn, "CanCharge")) knightReady = true; } catch { } }
-                    if (knightReady && !(am != null && am.flags != null && am.flags[7])) continue;   // a statue trip costs the morning: charges first
+                    if (false && knightReady) continue;   // guides: charge the archer statue BEFORE every portal attack (old rule skipped it whenever knights were ready: 0 charges in 6 runs)
                     if (!SafeCanPay(su) || OnCooldown(su.GetInstanceID()) || Mathf.Abs(su.transform.position.x - home) > 200f) continue;
-                    if (GameState.Coins < su.price + 8) continue;   // guide: "day 16 charge the archer's statue, then start the crusade" - with the full reserve it was never charged (0 in 6 runs)
-                    { float sx = su.transform.position.x; int sside = sx < home ? -1 : 1; if ((sx - WallEdge(sside, home)) * sside > 60f || BigEnemyNear(sx, 40f)) continue; }   // the trip to a statue 89 out cost 20 coins
+                    if (GameState.Coins < su.price + 3) continue;   // guide: "day 16 charge the archer's statue, then start the crusade" - with the full reserve it was never charged (0 in 6 runs)
+                    { float sx = su.transform.position.x; int sside = sx < home ? -1 : 1; if ((sx - WallEdge(sside, home)) * sside > 110f || BigEnemyNear(sx, 40f)) continue; }   // the trip to a statue 89 out cost 20 coins
                     Cool(su.GetInstanceID(), 60f);
                     Status = "Statue: charge " + su.name.Replace("(Clone)", "") + " (" + su.price + ")";
                     Push("goto " + F(PayX(su)) + " 0.3 120"); Push("payid " + su.GetInstanceID() + " " + F(PayX(su))); Push("goto " + F(home) + " 1 40");
@@ -2652,7 +2652,7 @@ namespace KingdomBot
         public static int PreCastleArcherCap(int normalCap)
         {
             if (Plugin.Instance == null || Plugin.Instance.Brain == null || Plugin.Instance.Brain.Mode != "master") return normalCap;
-            return (CastleLevelNow() < 5 || MusterPhase()) ? Mathf.Min(normalCap, 26) : normalCap;   // muster: 26 archers = 4 knights x 4 escorts + 10 home; the rest of the coins go into shields (army grew to 33, budget for shields stayed 5-7)
+            return (CastleLevelNow() < 5 || MusterPhase()) ? Mathf.Min(normalCap, 34) : normalCap;   /* guides: keep recruiting archers the whole run (26 stalled at 17-23) */   // muster: 26 archers = 4 knights x 4 escorts + 10 home; the rest of the coins go into shields (army grew to 33, budget for shields stayed 5-7)
         }
 
         static int CastleIndex(string name)

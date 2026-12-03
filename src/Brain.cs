@@ -119,7 +119,7 @@ namespace KingdomBot
                 // hopeless pace for the open "Safe in X": the last portal must fall ~5 days before X (dead-portal queues drain)
                 if (Mode == "master" && SafeTargetDay() > 0 && SafeTargetDay() <= 30)
                 {
-                    int dead = 0; foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>()) { var dm = po.GetComponent<Damageable>(); if (!po.outerSpawner && dm != null && dm.hitPoints <= 0) dead++; }
+                    int dead = 0; foreach (var po in AllPortals()) { var dm = po.GetComponent<Damageable>(); if (!po.outerSpawner && dm != null && dm.hitPoints <= 0) dead++; }
                     int killed = Mathf.Max(dead, 4 - LiveInnerPortals());
                     if ((dayC > 22 && killed == 0) || (dayC > 23 && killed < 2) || (dayC > 26 && killed < 3))   /* 2 portals: keep going to day 26 (breach escape now survives the late days) */   /* blitz: muster first, portals fall later but faster */
                     {
@@ -184,7 +184,7 @@ namespace KingdomBot
                     " | bunnies " + UnityEngine.Object.FindObjectsOfType<Bunny>().Length + " tallGrass " + GrassCount() +
                     (PortalsAllDestroyed() ? " | PORTALS DESTROYED, finalWave=" + (Managers.enemies != null && Managers.enemies.finalWaveSpawned) + " enemies=" + UnityEngine.Object.FindObjectsOfType<Enemy>().Length + " bosses=" + UnityEngine.Object.FindObjectsOfType<Boss>().Length + " ogres=" + UnityEngine.Object.FindObjectsOfType<Ogre>().Length : "")));
                 // destroyed portals that do not crumble keep "PortalsDestroyed" from being set: log their state
-                foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>())
+                foreach (var po in AllPortals())
                 {
                     var dm = po.GetComponent<Damageable>();
                     if (dm == null || dm.hitPoints > 0) continue;
@@ -657,7 +657,7 @@ namespace KingdomBot
         void RebalanceKnights(float home)
         {
             int aliveL = 0, aliveR = 0;
-            foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>())
+            foreach (var po in AllPortals())
             {
                 var dm = po.GetComponent<Damageable>();
                 if (po.outerSpawner || (dm != null && dm.hitPoints <= 0)) continue;
@@ -679,7 +679,7 @@ namespace KingdomBot
                     if (!dead && !otherSide) continue;
                     // point it at the nearest living inner portal on its side (null alone: the game re-picked the dead one)
                     Component live = null; float ld = 1e6f; int ks = kn.transform.position.x < home ? -1 : 1;
-                    foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>())
+                    foreach (var po in AllPortals())
                     {
                         var pdm = po.GetComponent<Damageable>();
                         if (po.outerSpawner || (pdm != null && pdm.hitPoints <= 0) || (po.transform.position.x - home) * ks <= 0) continue;
@@ -719,7 +719,7 @@ namespace KingdomBot
         static int LiveInnerPortals()
         {
             int n = 0;
-            foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>()) { var dm = po.GetComponent<Damageable>(); if (!po.outerSpawner && (dm == null || dm.hitPoints > 0)) n++; }
+            foreach (var po in AllPortals()) { var dm = po.GetComponent<Damageable>(); if (!po.outerSpawner && (dm == null || dm.hitPoints > 0)) n++; }
             return n;
         }
         public int FinalArchers = 16, FinalBank = 10;   // the final wave (70-95 enemies) beat 11-14 archers with no coins twice
@@ -744,13 +744,13 @@ namespace KingdomBot
             if (!UseDrain) return false;   // tested 2026-11-07: queue 65 -> 63 in a day, the king lost 20 coins per ride
             if (Time.time < _drainNext || !k.isDaytime || hour < 7f || hour > k.dayEnd - 9f || GameState.Coins < 20) return false;
             Portal target = null; int bestQ = 0;
-            foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>())
+            foreach (var po in AllPortals())
             {
                 var dm = po.GetComponent<Damageable>();
                 if (po.outerSpawner || dm == null || dm.hitPoints > 0) continue;
                 int side = po.transform.position.x < home ? -1 : 1;
                 bool liveSameSide = false;
-                foreach (var p2 in UnityEngine.Object.FindObjectsOfType<Portal>()) { var d2 = p2.GetComponent<Damageable>(); if (!p2.outerSpawner && (d2 == null || d2.hitPoints > 0) && (p2.transform.position.x - home) * side > 0) liveSameSide = true; }
+                foreach (var p2 in AllPortals()) { var d2 = p2.GetComponent<Damageable>(); if (!p2.outerSpawner && (d2 == null || d2.hitPoints > 0) && (p2.transform.position.x - home) * side > 0) liveSameSide = true; }
                 if (liveSameSide) continue;   // other dead portals drain on their own
                 var q = Acc.Get<object>(po, "_spawnQueue") as System.Collections.ICollection;
                 int qc = q != null ? q.Count : 0;
@@ -776,7 +776,7 @@ namespace KingdomBot
             if (Time.time < _dpqNext) return;
             _dpqNext = Time.time + 10f;
             var sb = new System.Text.StringBuilder();
-            foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>())
+            foreach (var po in AllPortals())
             {
                 var dm = po.GetComponent<Damageable>();
                 if (po.outerSpawner || dm == null || dm.hitPoints > 0) continue;
@@ -796,7 +796,7 @@ namespace KingdomBot
             _chargeTrackNext = Time.time + 10f;
             var sb = new System.Text.StringBuilder("CHARGE TRACK d" + GameState.Day + " h" + GameState.Hour.ToString("0.0") + ":");
             // portal hit points: how close do the charges get? (charges cost ~3 knights + ~14 archers per portal)
-            foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>()) { if (po.outerSpawner) continue; var dm = po.GetComponent<Damageable>(); if (dm != null) sb.Append(" portal x" + po.transform.position.x.ToString("0") + " hp " + dm.hitPoints + ";"); }
+            foreach (var po in AllPortals()) { if (po.outerSpawner) continue; var dm = po.GetComponent<Damageable>(); if (dm != null) sb.Append(" portal x" + po.transform.position.x.ToString("0") + " hp " + dm.hitPoints + ";"); }
             foreach (var kn in UnityEngine.Object.FindObjectsOfType<Knight>())
             {
                 object cur = null; try { var fsm = Acc.Get<object>(kn, "_fsm"); cur = fsm.GetType().GetField("current").GetValue(fsm); } catch { }
@@ -1246,7 +1246,7 @@ namespace KingdomBot
                 _begDiagAt = Time.time + 10f; var sb = new System.Text.StringBuilder("BEGGAR DIAG h" + GameState.Hour.ToString("0.0") + " d" + GameState.Day + " c" + coins + " peasants " + peasants + " archers " + archersMade + " target " + target + ":");
                 foreach (var bg in UnityEngine.Object.FindObjectsOfType<Beggar>())
                 {
-                    float bx = bg.transform.position.x; bool np = false; foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>()) if (Mathf.Abs(po.transform.position.x - bx) < 25f) np = true;
+                    float bx = bg.transform.position.x; bool np = false; foreach (var po in AllPortals()) if (Mathf.Abs(po.transform.position.x - bx) < 25f) np = true;
                     sb.Append(" " + (bx - home).ToString("0") + (OnCooldown(bg.GetInstanceID()) ? "C" : "") + (np ? "P" : "") + (TooLateFor(bx, home) ? "L" : ""));
                 }
                 Plugin.Log(sb.ToString());
@@ -1259,7 +1259,7 @@ namespace KingdomBot
         static float PortalLimit(int side)
         {
             float px = GameState.PX, best = side < 0 ? -1e6f : 1e6f;
-            foreach (var p in UnityEngine.Object.FindObjectsOfType<Portal>())
+            foreach (var p in AllPortals())
             {
                 float x = p.transform.position.x;
                 if (side < 0 && x < px && x > best) best = x;
@@ -1794,7 +1794,7 @@ namespace KingdomBot
         static bool InnerPortalsDead()
         {
             int alive = 0, total = 0;
-            foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>())
+            foreach (var po in AllPortals())
             {
                 if (po.outerSpawner) continue;
                 total++;
@@ -1806,6 +1806,14 @@ namespace KingdomBot
         int _bossNightDay = -10, _chargeDiagDay = -1;
 
         /// <summary>No live enemy outside the walls within 60 units of either wall (a charge would run into it).</summary>
+        /// <summary>All portals of the scene, inactive ones included: FindObjectsOfType skips inactive far objects
+        /// (seed 73147089: the inner portals at 94/126 were invisible -> knights only aimed at 154/170 and never charged).</summary>
+        public static Portal[] AllPortals()
+        {
+            var l = new System.Collections.Generic.List<Portal>();
+            foreach (var po in Resources.FindObjectsOfTypeAll<Portal>()) if (po != null && po.hideFlags == HideFlags.None && po.gameObject.scene.IsValid()) l.Add(po);
+            return l.ToArray();
+        }
         static bool FieldClear(float home, int side)
         {
             // a few trolls in front of the wall are no match for knights with escorts; only many enemies or a big one block
@@ -1854,7 +1862,7 @@ namespace KingdomBot
                 if (x is PayableUpgrade && x.name.StartsWith("Castle") && CastleIndex(x.name) >= 4 && CastleIndex(x.name) <= 5) { castle = x; break; }
             if (castle != null) return CastleIndex(castle.name) == 4 ? (includeBank ? b.BankTarget() : 0) : Mathf.Min(b.PurseCap, castle.price + 2 * 6 + 4 * 4 + 3);   // castle 5 + 2 shields + 4 banners + purse
             int missing = Mathf.Max(0, (b._blitz ? 2 : b.BlitzKnights) - UnityEngine.Object.FindObjectsOfType<Knight>().Length - ShieldsWaiting());   // muster phase: shields for 4 knights are reserved (only 18 of 283 coins went to shields)
-            int inner = 0; foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>()) { var dm = po.GetComponent<Damageable>(); if (!po.outerSpawner && (dm == null || dm.hitPoints > 0)) inner++; }
+            int inner = 0; foreach (var po in AllPortals()) { var dm = po.GetComponent<Damageable>(); if (!po.outerSpawner && (dm == null || dm.hitPoints > 0)) inner++; }
             return Mathf.Min(b.PurseCap, missing * 6 + Mathf.Max(1, inner) * 4 + 3);   // shields for 2 knights + one banner per remaining portal + purse
         }       // castle 4 (8) + castle 5 (12) + 2 shields (12) + purse   // while saving for castle/shields the army only grows to this size (else nothing is ever saved)
 
@@ -1879,7 +1887,7 @@ namespace KingdomBot
             // the side whose nearest living inner portal is closest (run: 3 knights on the main side with portals 158/206 out,
             // the other side had one 90 out with a payable banner and no knight). Tie (within 20): main side.
             int ms = MainSide(); float home = Managers.kingdom.campfirePosition; float nl = 1e6f, nr = 1e6f;
-            foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>())
+            foreach (var po in AllPortals())
             {
                 var dm = po.GetComponent<Damageable>();
                 if (po.outerSpawner || (dm != null && dm.hitPoints <= 0)) continue;
@@ -2070,7 +2078,7 @@ namespace KingdomBot
                 minX = Mathf.Min(minX, e.transform.position.x); maxX = Mathf.Max(maxX, e.transform.position.x);
             }
             var sb = new System.Text.StringBuilder(); foreach (var kv in types) sb.Append(" " + kv.Key + "x" + kv.Value);
-            int outer = 0; foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>()) if (po.outerSpawner) outer++;
+            int outer = 0; foreach (var po in AllPortals()) if (po.outerSpawner) outer++;
             Plugin.Log("FINAL WAVE d" + GameState.Day + " h" + GameState.Hour.ToString("0.0") + (Managers.kingdom.isDaytime ? " day" : " night") + ": attacking " + att + "/" + all + " x" + minX.ToString("0") + ".." + maxX.ToString("0") + " outerPortals " + outer + " |" + sb);
         }
         float _fwDiagAt, _mornHbAt;
@@ -2198,7 +2206,7 @@ namespace KingdomBot
                 float edge = WallEdge(side, home), far = edge + side * 20f;
                 foreach (var bg in UnityEngine.Object.FindObjectsOfType<Beggar>()) { float bx = bg.transform.position.x; if ((bx - home) * side > 0 && Mathf.Abs(bx - home) < 90f && (bx - far) * side > 0) far = bx + side * 3f; }
                 foreach (var fm in UnityEngine.Object.FindObjectsOfType<Farmer>()) { float fx = fm.transform.position.x; if ((fx - home) * side > 0 && Mathf.Abs(fx - home) < 90f && (fx - far) * side > 0) far = fx + side * 3f; }
-                foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>()) { float ppx = po.transform.position.x; if ((ppx - home) * side > 0 && (far - (ppx - side * 35f)) * side > 0) far = ppx - side * 35f; }
+                foreach (var po in AllPortals()) { float ppx = po.transform.position.x; if ((ppx - home) * side > 0 && (far - (ppx - side * 35f)) * side > 0) far = ppx - side * 35f; }
                 if (Mathf.Abs(far - home) > 90f) far = home + side * 90f;
                 if ((far - px) * side <= 2f) { _tourLeg++; _tourLegStart = hour; return TourStep(); }
                 Status = "Tour " + (side > 0 ? "right" : "left") + " to x" + far.ToString("0");
@@ -2349,7 +2357,7 @@ namespace KingdomBot
             float l = WallEdge(-1, home), r = WallEdge(1, home);
             var en = NearestEnemy(px); if (en != null && Mathf.Abs(en.transform.position.x - px) < 30f) return false;
             if (BigEnemyNear(px, 60f)) return false;
-            var portals = UnityEngine.Object.FindObjectsOfType<Portal>();
+            var portals = AllPortals();
             System.Func<float, bool> safeX = x => { foreach (var po in portals) if (Mathf.Abs(po.transform.position.x - x) < 30f) return false; return Mathf.Abs(x - home) < 120f; };
             // coins lying outside the walls (dropped by hunted animals)
             Coin best = null; float bd = 1e6f;
@@ -2419,7 +2427,7 @@ namespace KingdomBot
             // 5-6 coins per level. Archer statue before charges, worker statue for the final assault phase.
             if (assault && morning && hour >= 7f && archers >= MinChargeArchers && !_armyFirst && (UnityEngine.Object.FindObjectsOfType<Knight>().Length > 0 || (am != null && am.flags != null && am.flags[7])))   /* day>=18 without knights ate the castle-5 savings (5 coins/day) */
             {
-                int innerAlive = 0; foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>()) { var dm = po.GetComponent<Damageable>(); if (!po.outerSpawner && (dm == null || dm.hitPoints > 0)) innerAlive++; }
+                int innerAlive = 0; foreach (var po in AllPortals()) { var dm = po.GetComponent<Damageable>(); if (!po.outerSpawner && (dm == null || dm.hitPoints > 0)) innerAlive++; }
                 bool lateGame = innerAlive <= 1 || (am != null && am.flags != null && am.flags[7]);   // worker statue (walls) for the last portal + final wave
                 foreach (var su in UnityEngine.Object.FindObjectsOfType<Statue>())
                 {
@@ -2496,7 +2504,7 @@ namespace KingdomBot
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float portalRel = float.MaxValue; bool deadTarget = false;
-                    foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>())
+                    foreach (var po in AllPortals())
                     {
                         var dm = po.GetComponent<Damageable>();
                         if (po.outerSpawner) continue;
@@ -2508,7 +2516,7 @@ namespace KingdomBot
                     // dead but not crumbled: enemies camping there block its collapse -> bring the archers (outermost wall) close
                     // the last intact portal is usually the far one the knights never reach: move the launch point towards it
                     int intact = 0;
-                    foreach (var po2 in UnityEngine.Object.FindObjectsOfType<Portal>()) { var dm2 = po2.GetComponent<Damageable>(); if (!po2.outerSpawner && (dm2 == null || dm2.hitPoints > 0)) intact++; }
+                    foreach (var po2 in AllPortals()) { var dm2 = po2.GetComponent<Damageable>(); if (!po2.outerSpawner && (dm2 == null || dm2.hitPoints > 0)) intact++; }
                     float gapNeeded = deadTarget ? 45f : intact == 1 ? 90f : ForwardGap;
                     if (portalRel == float.MaxValue || portalRel - outerRel < gapNeeded) continue;
                     Payable spot = null, tree = null; float sd = float.MaxValue, td = float.MaxValue;
@@ -2577,7 +2585,7 @@ namespace KingdomBot
             {
                 // banner on the side of the nearest intact inner portal (each charge goes to that side's portal)
                 float bestPd = float.MaxValue; int pside = 0;
-                foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>())
+                foreach (var po in AllPortals())
                 {
                     var dm = po.GetComponent<Damageable>();
                     if (po.outerSpawner || (dm != null && dm.hitPoints <= 0)) continue;   // knights only charge living portals (CanCharge is false otherwise)
@@ -2992,7 +3000,7 @@ namespace KingdomBot
                 if (Managers.kingdom != null && TooLateForBeggar(x)) continue;   /* run with 29 coins income ended with 10 unspent coins: the evening archer coins need a night trip to a camp */   // army1: day counter 0 lasts until dawn - camps next to the town centre are fine at night   // day-4 game over: recruited a beggar 98 out at 16:30
                 if (Mode == "master" && Managers.kingdom != null && GameState.Hour < 7f) { float hmB = Managers.kingdom.campfirePosition; if (x < WallEdge(-1, hmB) || x > WallEdge(1, hmB)) continue; }   // dawn: the night's enemies are still out (recruit trip at h5.3 lost 21 coins and the crown, day 20)
                 bool nearPortal = false;
-                foreach (var po in UnityEngine.Object.FindObjectsOfType<Portal>()) if (Mathf.Abs(po.transform.position.x - x) < 25f) nearPortal = true;
+                foreach (var po in AllPortals()) if (Mathf.Abs(po.transform.position.x - x) < 25f) nearPortal = true;
                 if (nearPortal) continue;
                 float d = Mathf.Abs(x - px);
                 if (d < bd) { bd = d; best = b; }
